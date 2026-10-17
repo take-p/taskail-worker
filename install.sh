@@ -13,8 +13,9 @@ set -eu
 # **配布先は本体とは別の public リポジトリ。** 本体は private なので、
 # raw も Releases も認証なしでは 404 になり `curl | sh` が成り立たない。
 # 公開するのは配布物と取得手順だけで、ソースは向こうに置かない。
-# **このファイルの正はこちら側**で、リリースのたびに公開リポジトリへ写す
-# （docs/worker-setup.md の「配布物をつくる」）。
+# **このファイルの正は本体の worker/public/**で、リリースのコマンドが
+# ディレクトリごと公開リポジトリへ写す（docs/worker-setup.md の「配布物をつくる」）。
+# 公開リポジトリで直接直さないこと（次のリリースで上書きされる）。
 REPO="take-p/taskail-worker"
 # 既定は sudo の要らない場所。PATH に無ければ最後に案内する
 INSTALL_DIR="${TASKAIL_INSTALL_DIR:-${HOME}/.local/bin}"

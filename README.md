@@ -1,3 +1,8 @@
+<!--
+このファイルの正は Taskail 本体の worker/public/README.md です。
+リリースのコマンドが公開リポジトリへ写すので、ここで直接直さないでください。
+-->
+
 # Taskail ローカルワーカー
 
 [Taskail](https://github.com/take-p/taskail) のタスクを AI に依頼したときに、
@@ -9,8 +14,9 @@
 
 - `claude` が入っていて、サブスクでログイン済み
 - Taskail の MCP サーバーが `claude mcp add` で登録済み（`/mcp` で認可まで済ませておく）
+- Codex でも動かすなら `codex` が入っていること（任意。[Codex で動かす](#codex-で動かす)）
 
-**AI の実行コストは、あなた自身の Claude サブスクが負担します。**
+**AI の実行コストは、あなた自身の Claude（Codex なら ChatGPT）のサブスクが負担します。**
 Taskail のサーバーは Anthropic の API キーを持ちません。
 
 ## 入れかた
@@ -20,7 +26,7 @@ curl -fsSL https://raw.githubusercontent.com/take-p/taskail-worker/main/install.
 ```
 
 `~/.local/bin/taskail-worker` に入ります。Node は要りません（単一バイナリ）。
-落としたものは SHA256 を照合してから置きます。
+落としたものは SHA256 を照合してから置きます。入っている版は `taskail-worker --version` で分かります。
 
 ### 1. ログインする
 
@@ -59,18 +65,36 @@ taskail-worker login
 | `mcp.server` | `taskail` | `claude mcp add` で付けた名前と**必ず一致させる**。ずれると OAuth を引けず未認可になります |
 | `mcp.url` | 必須 | Taskail の `<origin>/api/mcp` |
 | `mcp.strict` | `true` | 他の MCP を混ぜない |
-| `claude.model` | 未指定 | `claude --model` に渡す |
+| `agent.sandbox` | `true` | AI が走らせるコマンドをサンドボックスに閉じ込めます（[下記](#サンドボックス)）。`false` のときだけ外れます。Claude と Codex の両方に効きます |
+| `agent.timeoutMinutes` | `60` | 1回の実行の上限（分）。`0` で無制限。Claude と Codex の両方に効きます |
 | `claude.permissionMode` | `acceptEdits` | **`manual` にしないこと**（ヘッドレスで必ず固まります） |
-| `claude.allowedTools` | Read/Edit/Write/Glob/Grep/Bash/**WebSearch** + `mcp__<server>__*` | **自動承認する一覧**です（使えるツールの制限ではありません）。**書くと既定が丸ごと置き換わる**ので `mcp__<server>__*` を必ず含めてください。`WebFetch` は既定に含みません（無人実行では、取得先のページに書かれた指示を読んでしまう経路になるため） |
-| `claude.timeoutMinutes` | `60` | 1回の実行の上限（分）。`0` で無制限 |
+| `claude.allowedTools` | Read/Edit/Write/Glob/Grep/**WebSearch** + `mcp__<server>__*`（サンドボックスを外したときは Bash も） | **自動承認する一覧**です（使えるツールの制限ではありません）。**書くと既定が丸ごと置き換わる**ので `mcp__<server>__*` を必ず含めてください。`WebFetch` は既定に含みません（無人実行では、取得先のページに書かれた指示を読んでしまう経路になるため） |
 | `projects[]` | 必須 | **ファイルが手元にある**プロジェクトの申告。`defaultPath` があれば空でもよい |
 | `projects[].path` | 必須 | 作業ディレクトリ。**git リポジトリのルートを指すと worktree で隔離されます** |
+| `projects[].sandbox` | なし（`agent.sandbox` に従う） | そのプロジェクトだけサンドボックスの有無を上書きします |
 | `defaultPath` | なし | リポジトリを持たないプロジェクト用の作業ディレクトリの根。書くと申告外の依頼も引き受けます |
 | `maxConcurrent` | `10` | 同時に実行する数の上限。マシンのメモリが足りなければ、これより少なく抑えます |
 | `logRetentionDays` | `14` | 生ログ（`~/.taskail/logs/`）を残す日数。`0` で消さない |
 
+`agent.sandbox` / `agent.timeoutMinutes` は以前 `claude.sandbox` / `claude.timeoutMinutes` でした。
+古い名前もそのまま読むので、書き直さなくても動きます。`claude.model` は廃止しました（モデルは画面で選びます）。
+
 **手元にファイルが無いプロジェクトを `projects[]` に書かないでください。**
 他のワーカーはこの申告を見て「そちらが担当する」と判断します。
+
+### サンドボックス
+
+チャットやノートには依頼者以外のメンバーも書けるので、そこに仕込まれたコマンドを AI が実行してしまう
+おそれがあります。既定では AI のコマンドを Claude Code のサンドボックスに閉じ込めます。
+
+- 書き込めるのは作業ディレクトリ（worktree）と一時ディレクトリだけ
+- 通信できるのは `github.com` と Taskail の Supabase だけ（Codex は通信を絞れないので無制限）
+- `~/.taskail`・`~/.ssh`・`~/.aws`・`~/.config/gh` は読めません
+- `git fetch / pull / push origin …` だけはサンドボックスの外で動きます
+
+`pnpm install` や Docker を使うコマンドのように、そのままでは動かないものがあります。要るものは
+**そのマシンの `~/.claude/settings.json`** の `permissions.allow` と `sandbox.excludedCommands` に、
+引数まで書いて絞って足してください（足したコマンドはサンドボックスの外で動きます）。
 
 ### 3. 起動する
 
@@ -89,13 +113,25 @@ taskail-worker start
   （起動時と、その後も定期的に）、画面の候補に出ます
 - **git リポジトリのルートで動くときは、作業ブランチにコミットして origin に push します。**
   main への push と Pull Request は行いません。プロジェクトの「高度な設定」で
-  「ワーカーに main へのマージと push を許可」をオンにすると、作業を終えて検証が済んだら
-  main に取り込んで push します（force push はしません）
+  「ワーカーに main へのマージと push を許可」をオンにすると、**チャットで main への反映を指示されたときだけ**、
+  origin の main を取り込んで検証し、`--no-ff` のマージコミットで main に push します（force push はしません）
 - **失敗してもリトライしません。** 理由をタスクチャットに書き、ステータスを「問題発生」にします
 - 生の実行ログは `~/.taskail/logs/<日付>/` に残ります。**サーバーには送りません**
   （ファイルの中身が混ざるため）。既定14日で消えます
 - 実行中に `claude` から届くサブスクの利用枠（5時間枠・7日枠の使用率）は Taskail に送り、画面に出します
 - 実行は `claude --resume <session id>` で辿れます
+
+### Codex で動かす
+
+`codex` が入っているマシンでは、ワーカー専用の家（`~/.taskail/codex`）でログインすると
+Codex のモデルも画面の候補に並びます。どちらで動かすかは呼んだモデルで決まります。
+
+```sh
+taskail-worker codex-login
+```
+
+ChatGPT と Taskail の MCP にログインします（あなたの `~/.codex` には触りません）。
+ログインしたらワーカーを起動し直してください。
 
 ## 対応プラットフォーム
 
