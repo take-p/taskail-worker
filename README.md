@@ -15,8 +15,9 @@
 - `claude` が入っていて、サブスクでログイン済み
 - Taskail の MCP サーバーが `claude mcp add` で登録済み（`/mcp` で認可まで済ませておく）
 - Codex でも動かすなら `codex` が入っていること（任意。[Codex で動かす](#codex-で動かす)）
+- Antigravity（Gemini）でも動かすなら `agy` が入っていること（任意。[Antigravity で動かす](#antigravity-で動かす)）
 
-**AI の実行コストは、あなた自身の Claude（Codex なら ChatGPT）のサブスクが負担します。**
+**AI の実行コストは、あなた自身の Claude（Codex なら ChatGPT、Antigravity なら Google）のサブスクが負担します。**
 Taskail のサーバーは Anthropic の API キーを持ちません。
 
 ## 入れかた
@@ -65,8 +66,8 @@ taskail-worker login
 | `mcp.server` | `taskail` | `claude mcp add` で付けた名前と**必ず一致させる**。ずれると OAuth を引けず未認可になります |
 | `mcp.url` | 必須 | Taskail の `<origin>/api/mcp` |
 | `mcp.strict` | `true` | 他の MCP を混ぜない |
-| `agent.sandbox` | `true` | AI が走らせるコマンドをサンドボックスに閉じ込めます（[下記](#サンドボックス)）。`false` のときだけ外れます。Claude と Codex の両方に効きます |
-| `agent.timeoutMinutes` | `60` | 1回の実行の上限（分）。`0` で無制限。Claude と Codex の両方に効きます |
+| `agent.sandbox` | `true` | AI が走らせるコマンドをサンドボックスに閉じ込めます（[下記](#サンドボックス)）。`false` のときだけ外れます。Claude・Codex・Antigravity のどれにも効きます |
+| `agent.timeoutMinutes` | `60` | 1回の実行の上限（分）。`0` で無制限。Claude・Codex・Antigravity のどれにも効きます |
 | `claude.permissionMode` | `acceptEdits` | **`manual` にしないこと**（ヘッドレスで必ず固まります） |
 | `claude.allowedTools` | Read/Edit/Write/Glob/Grep/**WebSearch** + `mcp__<server>__*`（サンドボックスを外したときは Bash も） | **自動承認する一覧**です（使えるツールの制限ではありません）。**書くと既定が丸ごと置き換わる**ので `mcp__<server>__*` を必ず含めてください。`WebFetch` は既定に含みません（無人実行では、取得先のページに書かれた指示を読んでしまう経路になるため） |
 | `projects[]` | 必須 | **ファイルが手元にある**プロジェクトの申告。`defaultPath` があれば空でもよい |
@@ -88,7 +89,7 @@ taskail-worker login
 おそれがあります。既定では AI のコマンドを Claude Code のサンドボックスに閉じ込めます。
 
 - 書き込めるのは作業ディレクトリ（worktree）と一時ディレクトリだけ
-- 通信できるのは `github.com` と Taskail の Supabase だけ（Codex は通信を絞れないので無制限）
+- 通信できるのは `github.com` と Taskail の Supabase だけ（Codex と Antigravity は通信を絞れないので無制限）
 - `~/.taskail`・`~/.ssh`・`~/.aws`・`~/.config/gh` は読めません
 - `git fetch / pull / push origin …` だけはサンドボックスの外で動きます
 
@@ -132,6 +133,19 @@ taskail-worker codex-login
 
 ChatGPT と Taskail の MCP にログインします（あなたの `~/.codex` には触りません）。
 ログインしたらワーカーを起動し直してください。
+
+### Antigravity で動かす
+
+`agy`（Antigravity CLI）が入っているマシンでは、ワーカー専用の家（`~/.taskail/antigravity`）でログインすると
+Antigravity の Gemini 系のモデル（例: `@gemini-3.8-flash-high`）も画面の候補に並びます。
+effort はモデルの ID に入っているので、`:<effort>` は付けません。
+
+```sh
+taskail-worker antigravity-login
+```
+
+`agy` が開くので、Google アカウントでサインインし、`/mcp` で Taskail の MCP を認証してから終了してください
+（あなたの `~/.gemini` には触りません）。ログインしたらワーカーを起動し直してください。
 
 ## 対応プラットフォーム
 
