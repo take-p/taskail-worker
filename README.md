@@ -90,7 +90,7 @@ taskail-worker login
 
 - 書き込めるのは作業ディレクトリ（worktree）と一時ディレクトリだけ
 - 通信できるのは `github.com` と Taskail の Supabase だけ（Codex と Antigravity は通信を絞れないので無制限）
-- `~/.taskail`・`~/.ssh`・`~/.aws`・`~/.config/gh` は読めません
+- `~/.taskail`・`~/.ssh`・`~/.aws`・`~/.config/gh`・`~/.codex`・`~/.gemini` は読めません
 - `git fetch / pull / push origin …` だけはサンドボックスの外で動きます
 
 `pnpm install` や Docker を使うコマンドのように、そのままでは動かないものがあります。要るものは
