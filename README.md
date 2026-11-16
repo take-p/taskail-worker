@@ -55,7 +55,7 @@ taskail-worker login
   "projects": [
     { "projectId": "<Taskail のプロジェクト ID>", "path": "~/projects/myrepo" }
   ],
-  "defaultPath": "~/.taskail/workspaces"
+  "defaultPath": "~/.taskail-workspaces"
 }
 ```
 
@@ -136,7 +136,7 @@ ChatGPT と Taskail の MCP にログインします（あなたの `~/.codex` �
 
 ### Antigravity で動かす
 
-`agy`（Antigravity CLI）が入っているマシンでは、ワーカー専用の家（`~/.taskail/antigravity`）でログインすると
+`agy`（Antigravity CLI）が入っているマシンでは、ワーカー専用の家（`~/.taskail-antigravity`）でログインすると
 Antigravity の Gemini 系のモデル（例: `@gemini-3.8-flash-high`）も画面の候補に並びます。
 effort はモデルの ID に入っているので、`:<effort>` は付けません。
 
