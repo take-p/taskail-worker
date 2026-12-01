@@ -70,6 +70,8 @@ taskail-worker login
 | `agent.timeoutMinutes` | `60` | 1回の実行の上限（分）。`0` で無制限。Claude・Codex・Antigravity のどれにも効きます |
 | `claude.permissionMode` | `acceptEdits` | **`manual` にしないこと**（ヘッドレスで必ず固まります） |
 | `claude.allowedTools` | Read/Edit/Write/Glob/Grep/**WebSearch** + `mcp__<server>__*`（サンドボックスを外したときは Bash も） | **自動承認する一覧**です（使えるツールの制限ではありません）。**書くと既定が丸ごと置き換わる**ので `mcp__<server>__*` を必ず含めてください。`WebFetch` は既定に含みません（無人実行では、取得先のページに書かれた指示を読んでしまう経路になるため） |
+| `claude.webFetch` | `false` | `true` で `WebFetch` を自動承認に足します（`claude.allowedTools` を書いているときはその一覧に足します）。取ってくる URL に情報を載せて外へ送れるようになる点に注意してください |
+| `claude.allowedDomains` | `[]` | サンドボックスの中のコマンドから繋いでよいホストを足します（`"example.com"` か `"example.com:8080"`。ワイルドカード・スキーム・パス、`localhost` 以外のドットの無いホスト、1〜65535 の外や先頭が 0 のポートは起動時のエラー）。サンドボックスを外していると効きません |
 | `projects[]` | 必須 | **ファイルが手元にある**プロジェクトの申告。`defaultPath` があれば空でもよい |
 | `projects[].path` | 必須 | 作業ディレクトリ。**git リポジトリのルートを指すと worktree で隔離されます** |
 | `projects[].sandbox` | なし（`agent.sandbox` に従う） | そのプロジェクトだけサンドボックスの有無を上書きします |
@@ -89,7 +91,7 @@ taskail-worker login
 おそれがあります。既定では AI のコマンドを Claude Code のサンドボックスに閉じ込めます。
 
 - 書き込めるのは作業ディレクトリ（worktree）と一時ディレクトリだけ
-- 通信できるのは `github.com` と Taskail の Supabase だけ（Codex と Antigravity は通信を絞れないので無制限）
+- サンドボックスの中のコマンド（Bash）が通信できるのは `github.com` と Taskail の Supabase と、`claude.allowedDomains` に書いたホストだけ（Codex と Antigravity は通信を絞れないので無制限）。`claude.webFetch` で許した `WebFetch` には、この Bash の通信の許可リストは掛かりません
 - `~/.taskail`・`~/.ssh`・`~/.aws`・`~/.config/gh`・`~/.codex`・`~/.gemini` は読めません
 - `git fetch / pull / push origin …` だけはサンドボックスの外で動きます
 
