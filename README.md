@@ -29,6 +29,10 @@ curl -fsSL https://raw.githubusercontent.com/take-p/taskail-worker/main/install.
 `~/.local/bin/taskail-worker` に入ります。Node は要りません（単一バイナリ）。
 落としたものは SHA256 を照合してから置きます。入っている版は `taskail-worker --version` で分かります。
 
+新しい版にするときは、**ワーカーを止めてから** `taskail-worker update` を実行し、起動し直します
+（署名と SHA256 を確かめてから差し替えます。ワーカーが動いている間は差し替えません）。
+`update` が無い版（実行すると「使い方」が出る）は、初回だけ、ワーカーを止めて上のコマンドで入れ直してください。
+
 ### 1. ログインする
 
 ```sh
