@@ -99,7 +99,8 @@ taskail-worker login
 チャットやノートには依頼者以外のメンバーも書けるので、そこに仕込まれたコマンドを AI が実行してしまう
 おそれがあります。既定では AI のコマンドを Claude Code のサンドボックスに閉じ込めます。
 
-- 書き込めるのは作業ディレクトリ（worktree）と一時ディレクトリだけ
+- コマンド（Bash）が書き込めるのは作業ディレクトリ（worktree）と一時ディレクトリだけ
+- Claude Code の自動メモリには書き込めません（今あるメモリは読まれます。サンドボックスを外した実行では書けます）
 - サンドボックスの中のコマンド（Bash）が通信できるのは `github.com` と Taskail の Supabase と、`claude.allowedDomains` に書いたホストだけ（Codex と Antigravity は通信を絞れないので無制限）。`claude.webFetch` で許した `WebFetch` には、この Bash の通信の許可リストは掛かりません
 - `~/.taskail`・`~/.ssh`・`~/.aws`・`~/.config/gh`・`~/.codex`・`~/.gemini` は読めません
 - `git fetch / pull / push origin …` だけはサンドボックスの外で動きます
