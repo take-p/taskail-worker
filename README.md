@@ -16,6 +16,7 @@
 - Taskail の MCP サーバーが `claude mcp add` で登録済み（`/mcp` で認可まで済ませておく）
 - Codex でも動かすなら `codex` が入っていること（任意。[Codex で動かす](#codex-で動かす)）
 - Antigravity（Gemini）でも動かすなら `agy` が入っていること（任意。[Antigravity で動かす](#antigravity-で動かす)）
+- MCP の認可は、どの CLI でも `taskail-worker login` と同じ Taskail のアカウントで行うこと（違うと Taskail のツールがすべて断られます）
 
 **AI の実行コストは、あなた自身の Claude（Codex なら ChatGPT、Antigravity なら Google）のサブスクが負担します。**
 Taskail のサーバーは Anthropic の API キーを持ちません。
@@ -77,7 +78,7 @@ taskail-worker login
 | `agent.sandbox` | `true` | AI が走らせるコマンドをサンドボックスに閉じ込めます（[下記](#サンドボックス)）。`false` のときだけ外れます。Claude・Codex・Antigravity のどれにも効きます |
 | `agent.timeoutMinutes` | `60` | 1回の実行の上限（分）。`0` で無制限。Claude・Codex・Antigravity のどれにも効きます |
 | `claude.permissionMode` | `acceptEdits` | **`manual` にしないこと**（ヘッドレスで必ず固まります） |
-| `claude.allowedTools` | Read/Edit/Write/Glob/Grep/**WebSearch** + `mcp__<server>__*`（サンドボックスを外したときは Bash も） | **自動承認する一覧**です（使えるツールの制限ではありません）。**書くと既定が丸ごと置き換わる**ので `mcp__<server>__*` を必ず含めてください。`WebFetch` は既定に含みません（無人実行では、取得先のページに書かれた指示を読んでしまう経路になるため） |
+| `claude.allowedTools` | Read/Edit/Write/Glob/Grep/**WebSearch** + `mcp__<server>__*`（サンドボックスを外したときは Bash も） | **自動承認する一覧**です（使えるツールの制限ではありません）。**書くと既定が丸ごと置き換わる**ので `mcp__<server>__*` を必ず含めてください（タスクの削除 `delete_task` だけは、書いても使わせません）。`WebFetch` は既定に含みません（無人実行では、取得先のページに書かれた指示を読んでしまう経路になるため） |
 | `claude.webFetch` | `false` | `true` で `WebFetch` を自動承認に足します（`claude.allowedTools` を書いているときはその一覧に足します）。取ってくる URL に情報を載せて外へ送れるようになる点に注意してください |
 | `claude.allowedDomains` | `[]` | サンドボックスの中のコマンドから繋いでよいホストを足します（`"example.com"` か `"example.com:8080"`。ワイルドカード・スキーム・パス、`localhost` 以外のドットの無いホスト、1〜65535 の外や先頭が 0 のポートは起動時のエラー）。サンドボックスを外していると効きません |
 | `projects[]` | 必須 | **ファイルが手元にある**プロジェクトの申告。`defaultPath` があれば空でもよい |
@@ -101,8 +102,8 @@ taskail-worker login
 
 - コマンド（Bash）が書き込めるのは作業ディレクトリ（worktree）と一時ディレクトリだけ
 - Claude Code の自動メモリには書き込めません（今あるメモリは読まれます。サンドボックスを外した実行では書けます）
-- サンドボックスの中のコマンド（Bash）が通信できるのは `github.com` と Taskail の Supabase と、`claude.allowedDomains` に書いたホストだけ（Codex と Antigravity は通信を絞れないので無制限）。`claude.webFetch` で許した `WebFetch` には、この Bash の通信の許可リストは掛かりません
-- `~/.taskail`・`~/.ssh`・`~/.aws`・`~/.config/gh`・`~/.codex`・`~/.gemini` は読めません
+- サンドボックスの中のコマンド（Bash）が通信できるのは Taskail の Supabase と、`claude.allowedDomains` に書いたホストだけ（Codex と Antigravity は通信を絞れないので無制限）。GitHub の公開リポジトリを clone させるなどで要るときは `github.com` を足してください。`claude.webFetch` で許した `WebFetch` には、この Bash の通信の許可リストは掛かりません
+- `~/.taskail`・`~/.ssh`・`~/.aws`・`~/.config/gh`・`~/.codex`・`~/.gemini`・`~/Library/Keychains`（macOS のキーチェーン）などは読めません
 - `git fetch / pull / push origin …` だけはサンドボックスの外で動きます
 
 `pnpm install` や Docker を使うコマンドのように、そのままでは動かないものがあります。要るものは
